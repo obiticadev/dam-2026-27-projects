@@ -49,6 +49,10 @@ document.addEventListener("DOMContentLoaded", () => {
   chrome.storage.local.get(
     { enabled: true, geminiApiKey: "", lastDebugInfo: null },
     (items) => {
+      if (chrome.runtime.lastError) {
+        setStatus("No se pudo cargar la configuración. Vuelve a abrir la extensión.", true);
+        return;
+      }
       enabledToggle.checked = Boolean(items.enabled);
       apiKeyInput.value = items.geminiApiKey || "";
       renderDebugInfo(items.lastDebugInfo);
@@ -65,6 +69,11 @@ document.addEventListener("DOMContentLoaded", () => {
   enabledToggle.addEventListener("change", () => {
     const enabled = enabledToggle.checked;
     chrome.storage.local.set({ enabled }, () => {
+      if (chrome.runtime.lastError) {
+        enabledToggle.checked = !enabled;
+        setStatus("No se pudo cambiar el estado del asistente.", true);
+        return;
+      }
       setStatus(enabled ? "Asistente activado." : "Asistente en pausa.");
     });
   });
@@ -85,6 +94,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     chrome.storage.local.set({ geminiApiKey, enabled }, () => {
+      if (chrome.runtime.lastError) {
+        setStatus("No se pudo guardar la configuración.", true);
+        return;
+      }
       setStatus("Configuración guardada.");
     });
   });

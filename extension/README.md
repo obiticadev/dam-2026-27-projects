@@ -62,4 +62,4 @@ Asistente en segundo plano que muestra un indicador discreto de **6x6 píxeles**
 
 ## Pruebas
 
-Desde esta carpeta, ejecuta `python -m unittest discover -s tests -v` para el escritorio y `node --test tests/test_extension.cjs` para el navegador.
+Desde esta carpeta, ejecuta `python -m unittest discover -s tests -v` para el escritorio y `node --test tests/test_extension.cjs tests/test_extension_dom.cjs` para el navegador. Las pruebas DOM necesitan un ejecutable Chromium; consulta la [documentación de la extensión](extension/README.md#pruebas).

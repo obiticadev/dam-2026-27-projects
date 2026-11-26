@@ -5,9 +5,13 @@
 
   const GROUP = "fieldset, [role='radiogroup'], [role='group']";
   const CONTROL = "input[type='radio'], input[type='checkbox'], [role='radio'], [role='checkbox']";
-  const MEDIA = "img:not([alt='']), canvas, svg, video, iframe, object";
+  const MEDIA = "img, canvas, svg, video, iframe, object, embed, math, mjx-container, .katex";
   let indicator;
+  let indicatorState = "idle";
   let hideTimer;
+  let snapshot;
+  let observer;
+  let sequence = 0;
 
   function visible(element) {
     return element && !element.closest("[aria-hidden='true']") &&
@@ -31,7 +35,94 @@
     if (!element) return false;
     const media = [...element.querySelectorAll(MEDIA)];
     if (element.matches(MEDIA)) media.push(element);
-    return media.some((item) => visible(item) && !item.closest("[role='presentation'], [role='none']"));
+    if (media.some(visible)) return true;
+    return [element, ...element.querySelectorAll("*")].some((item) => visible(item) &&
+      [null, "::before", "::after"].some((pseudo) => {
+        const style = getComputedStyle(item, pseudo);
+        return style.backgroundImage !== "none" || /url\(/i.test(style.content || "");
+      }));
+  }
+
+  function fingerprint(element) {
+    // Incluye recursos que pueden cambiar sin modificar los atributos del DOM.
+    return JSON.stringify([location.href, [element, ...externalLabels(element)].map((label) => [label.outerHTML,
+      [...label.querySelectorAll("img")].map((image) => image.currentSrc),
+      [label, ...label.querySelectorAll("*")].map((item) =>
+        [null, "::before", "::after"].map((pseudo) => {
+          const style = getComputedStyle(item, pseudo);
+          return [style.backgroundImage, style.content, style.display, style.visibility];
+        }))])]);
+  }
+
+  function externalLabels(element) {
+    return [...new Set([element, ...element.querySelectorAll(CONTROL)].flatMap((item) =>
+      [...linkedLabels(item), ...Array.from(item.labels || [])]))]
+      .filter((label) => !element.contains(label) && visible(label));
+  }
+
+  function regionBounds(region, element) {
+    const rects = [region, ...externalLabels(element)].map((item) => item.getBoundingClientRect());
+    return {
+      left: Math.min(...rects.map((rect) => rect.left)), top: Math.min(...rects.map((rect) => rect.top)),
+      right: Math.max(...rects.map((rect) => rect.right)), bottom: Math.max(...rects.map((rect) => rect.bottom)),
+    };
+  }
+
+  function questionIdentity(element) {
+    // Una vez resuelta, marcar una opción o cambiar sus clases no es otra pregunta.
+    const heading = element.querySelector(element.matches(".que") ? ".qtext" : ":scope > legend");
+    const choices = getChoices(element.matches(".que") ? element.querySelector(".answer") || element : element);
+    const media = [element, ...externalLabels(element)].flatMap((label) =>
+      [label, ...label.querySelectorAll("*")].filter(visible).flatMap((item) => {
+        const sources = [];
+        if (item.matches(MEDIA)) sources.push([item.localName,
+          item.currentSrc || item.getAttribute("src") || item.outerHTML]);
+        for (const pseudo of [null, "::before", "::after"]) {
+          const style = getComputedStyle(item, pseudo);
+          if (style.backgroundImage !== "none" || /url\(/i.test(style.content || "")) {
+            sources.push([style.backgroundImage, style.content]);
+          }
+        }
+        return sources;
+      }));
+    return JSON.stringify([location.href, element.id,
+      accessibleText(element, heading ? [heading] : linkedLabels(element)), choices.map((choice) => choice.text), media]);
+  }
+
+  function validateQuestion(token, checkBounds = false) {
+    if (!snapshot || snapshot.token !== token || !snapshot.element.isConnected) return false;
+    const persistent = indicatorState === "result" || indicatorState === "error";
+    if (persistent ? questionIdentity(snapshot.element) !== snapshot.identity :
+        fingerprint(snapshot.element) !== snapshot.fingerprint) return false;
+    if (!checkBounds) return true;
+    const rect = regionBounds(snapshot.region, snapshot.element);
+    return window.innerWidth === snapshot.bounds.width && window.innerHeight === snapshot.bounds.height &&
+      ["left", "top", "right", "bottom"].every((key) => Math.abs(rect[key] - snapshot.bounds[key]) < 0.5);
+  }
+
+  function requiresStableBounds() {
+    // El recorte debe permanecer inmóvil durante el análisis, no después.
+    return snapshot?.source === "capture" && indicatorState !== "result" && indicatorState !== "error";
+  }
+
+  function rememberQuestion(selected, region, result) {
+    const rect = regionBounds(region, selected);
+    const token = ++sequence;
+    snapshot = {
+      token, source: result.source, element: selected, region, fingerprint: fingerprint(selected),
+      identity: questionIdentity(selected),
+      bounds: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom,
+        width: window.innerWidth, height: window.innerHeight },
+    };
+    observer = new MutationObserver(() => {
+      if (!validateQuestion(token, requiresStableBounds())) {
+        // Retira también un resultado ya mostrado cuando cambia la pregunta.
+        showIndicator("idle");
+      }
+    });
+    observer.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true });
+    hideTimer = setTimeout(() => showIndicator("idle"), 25000);
+    return { ...result, token };
   }
 
   function getChoices(answer) {
@@ -71,25 +162,32 @@
     if (!selected) {
       return inView.length > 1 ?
         { error: "Hay varias preguntas visibles. Coloca el cursor sobre la que quieras analizar." } :
-        { source: "capture" };
+        { error: "No se reconoce una pregunta. Se admiten bloques Moodle y grupos de opciones con enunciado; no se envía la pestaña completa. Las preguntas dentro de iframes o Shadow DOM no están admitidas." };
     }
 
     const heading = selected.querySelector(selected.matches(".que") ? ".qtext" : ":scope > legend");
     const linked = heading ? [heading] : linkedLabels(selected);
     const question = accessibleText(selected, linked);
     const choices = getChoices(selected.matches(".que") ? selected.querySelector(".answer") || selected : selected);
-    if (choices.length === 4 && question.trim() && !linked.some(hasMedia) &&
-        choices.every((choice) => choice.text.trim() && !choice.media)) {
-      return { source: "text", question, options: choices.map((choice) => choice.text) };
+    if (choices.length && choices.length !== 4) {
+      return { error: "Esta extensión requiere una pregunta con exactamente cuatro opciones." };
     }
-    if (choices.length > 4) return { error: "Esta pregunta tiene más de cuatro opciones." };
+    const images = [selected, ...externalLabels(selected)].flatMap((element) =>
+      [...element.querySelectorAll("img"), ...(element.matches("img") ? [element] : [])]);
+    if (images.some((image) => visible(image) && (!image.complete || !image.naturalWidth))) {
+      return { error: "Hay imágenes sin cargar en la pregunta. Espera a que se carguen o recarga la página." };
+    }
+    if (choices.length === 4 && question.trim() && !hasMedia(selected) && !linked.some(hasMedia) &&
+        choices.every((choice) => choice.text.trim() && !choice.media)) {
+      return rememberQuestion(selected, selected, { source: "text", question, options: choices.map((choice) => choice.text) });
+    }
 
     const region = selected.querySelector(":scope > .content > .formulation") || selected;
-    const { left, top, right, bottom } = region.getBoundingClientRect();
+    const { left, top, right, bottom } = regionBounds(region, selected);
     if (left < 0 || top < 0 || right > width || bottom > height) {
       return { error: "Para usar la captura, pon toda la pregunta y sus opciones a la vista." };
     }
-    return { source: "capture", bounds: { left, top, right, bottom, width, height } };
+    return rememberQuestion(selected, region, { source: "capture", bounds: { left, top, right, bottom, width, height } });
   }
 
   function makeIndicator() {
@@ -97,45 +195,63 @@
     host.setAttribute("aria-hidden", "true");
     host.style.cssText = [
       "all: initial", "position: fixed", "top: 0", "left: 0", "display: block",
-      "width: 14px", "height: 6px", "pointer-events: none", "z-index: 2147483647",
+      "width: 30px", "height: 12px", "pointer-events: none", "z-index: 2147483647",
     ].join(" !important; ") + " !important;";
     const shadow = host.attachShadow({ mode: "closed" });
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 14 6");
-    svg.setAttribute("width", "14");
-    svg.setAttribute("height", "6");
+    svg.setAttribute("viewBox", "0 0 30 12");
+    svg.setAttribute("width", "30");
+    svg.setAttribute("height", "12");
     shadow.append(svg);
     document.documentElement.append(host);
     return { host, svg };
   }
 
-  function showIndicator(state, correct = []) {
+  function showIndicator(state, correct = [], token) {
+    if (state !== "idle" && token !== undefined && !validateQuestion(token, requiresStableBounds())) return false;
     clearTimeout(hideTimer);
     indicator?.host.remove();
     indicator = null;
-    if (state === "idle") return;
+    indicatorState = state;
+    if (state === "idle") {
+      observer?.disconnect();
+      observer = null;
+      snapshot = null;
+      return true;
+    }
 
     indicator = makeIndicator();
-    const { host, svg } = indicator;
+    const { svg } = indicator;
     const add = (tag, attributes) => {
       const shape = document.createElementNS(svg.namespaceURI, tag);
       for (const [name, value] of Object.entries(attributes)) shape.setAttribute(name, value);
       svg.append(shape);
     };
     if (state === "error") {
-      add("path", { d: "M1 1L5 5M5 1L1 5", stroke: "#808080", "stroke-opacity": 0.45 });
+      // Con el grosor del trazo, la X ocupa 6,4 × 6,4 px: como el punto correcto.
+      add("path", { d: "M1 3.5L6 8.5M6 3.5L1 8.5", stroke: "#bcbcbc",
+        "stroke-width": 1.4, "stroke-linecap": "round", fill: "none" });
     } else {
-      const positions = state === "scanning" ? [1.5] : [1.5, 5.2, 8.8, 12.5];
+      const positions = state === "scanning" ? [3.5] : [3.5, 11, 18.5, 26];
       positions.forEach((cx, index) => {
         const marked = correct.includes(index);
         add("circle", {
-          cx, cy: 3, r: marked ? 1.5 : 1, fill: "#808080",
-          opacity: marked || state === "scanning" ? 0.45 : 0.15,
+          cx, cy: 6, r: marked ? 3.2 : 2.3, fill: "#bcbcbc",
+          opacity: marked || state === "scanning" ? 1 : 0.5,
         });
       });
     }
-    hideTimer = setTimeout(() => host.remove(), state === "scanning" ? 25000 : 5000);
+    if (state === "scanning") hideTimer = setTimeout(() => showIndicator("idle"), 25000);
+    return true;
   }
 
-  globalThis.quizAssistantPage = { readQuestion, showIndicator };
+  globalThis.quizAssistantPage = { readQuestion, validateQuestion, showIndicator };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.enabled?.newValue === false) showIndicator("idle");
+  });
+  for (const event of ["scroll", "resize"]) {
+    window.addEventListener(event, () => {
+      if (requiresStableBounds() && !validateQuestion(snapshot.token, true)) showIndicator("idle");
+    }, true);
+  }
 })();

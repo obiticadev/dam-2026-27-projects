@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "106",
   "name": "Asistente Visual Discreto de Cuestionarios",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Analiza una pregunta de la pestaña activa mediante un atajo y señala las respuestas con puntos grises.",
   "permissions": [
     "storage",
