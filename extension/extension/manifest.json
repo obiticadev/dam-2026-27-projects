@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Asistente Visual Discreto de Cuestionarios",
+  "version": "1.0.0",
+  "description": "Analiza una pregunta de la pestaña activa mediante un atajo y señala las respuestas con puntos grises.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "scan-question": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y",
+        "mac": "Command+Shift+Y"
+      },
+      "description": "Analizar la pregunta de la pestaña activa"
+    }
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Asistente de Cuestionarios"
+  }
+}

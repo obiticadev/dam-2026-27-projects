@@ -21,6 +21,7 @@ Proyectos actuales:
 | Carpeta | Qué hace | Cómo probar |
 |---|---|---|
 | `descarga-aula/` | Exportador de un curso Moodle (`descargar.py`) y generador de copia de estudio limpia (`limpiar.py`). | `.\.venv\Scripts\python.exe -m unittest discover -s tests -v` desde `descarga-aula/` |
+| `extension/` | Asistente de cuestionarios con una extensión de navegador y una aplicación de escritorio. | `node --test tests/test_extension.cjs` y `python -m unittest discover -s tests -v` desde `extension/` |
 
 ## Cómo moverse
 

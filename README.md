@@ -7,6 +7,7 @@ Colección de pequeños proyectos y utilidades de interés para el curso **DAM 2
 | Proyecto | Descripción | Tecnología |
 |---|---|---|
 | [`descarga-aula/`](descarga-aula/) | Exporta a local los recursos de un curso Moodle (EducaMadrid) visibles para tu cuenta y genera una copia de estudio depurada en Markdown. | Python, Playwright |
+| [`extension/`](extension/) | Asistente de cuestionarios con Gemini: extensión de navegador con atajo y aplicación de escritorio. | JavaScript, Python |
 
 ## Estructura
 

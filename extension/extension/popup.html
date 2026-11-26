@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente de Cuestionarios</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    body {
+      width: 315px;
+      margin: 0;
+      padding: 14px;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .row {
+      margin-bottom: 12px;
+    }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      border-radius: 6px;
+    }
+    label {
+      display: block;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+    .toggle-row label {
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+    .input-group {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="password"],
+    input[type="text"] {
+      flex: 1;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(128, 128, 128, 0.4);
+      font-size: 12px;
+    }
+    button {
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(128, 128, 128, 0.4);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+    .actions button {
+      flex: 1;
+    }
+    .primary {
+      background: #1a73e8;
+      color: #fff;
+      border-color: #1a73e8;
+    }
+    .status {
+      min-height: 16px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #0f9d58;
+    }
+    .status.error {
+      color: #d93025;
+    }
+    .debug-box {
+      margin-top: 8px;
+      padding: 7px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+      font-size: 13px;
+      opacity: 0.9;
+      word-break: break-word;
+    }
+    .legend {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(128, 128, 128, 0.25);
+      font-size: 13px;
+      opacity: 0.85;
+    }
+    .legend p {
+      margin: 0 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Asistente de Cuestionarios</h1>
+
+  <div class="row toggle-row">
+    <label for="enabledToggle">Asistente activo</label>
+    <input type="checkbox" id="enabledToggle">
+  </div>
+
+  <div class="row">
+    <label for="apiKeyInput">GEMINI_API_KEY</label>
+    <div class="input-group">
+      <input type="password" id="apiKeyInput" placeholder="AQ... o AIza..." autocomplete="off">
+      <button type="button" id="toggleVisibilityBtn" title="Mostrar/ocultar">Ver</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="primary" id="saveBtn">Guardar</button>
+    <button type="button" id="testBtn">Probar</button>
+    <button type="button" id="clearCacheBtn">Caché</button>
+  </div>
+
+  <div class="status" id="statusMsg"></div>
+  <div class="debug-box" id="debugBox" role="status">Sin escaneos recientes.</div>
+
+  <div class="legend">
+    <p>Un punto: analizando. Cuatro puntos: las opciones correctas aparecen resaltadas.</p>
+    <p>Una × indica que el análisis no se pudo completar.</p>
+    <p id="shortcutHint">Atajo por defecto: <strong>Ctrl + Mayús + Y</strong> (en Mac, ⌘ + Mayús + Y).</p>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
