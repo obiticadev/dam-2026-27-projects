@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "106",
+  "name": "Asistente de Cuestionarios con Captura",
+  "version": "1.2.0",
+  "description": "Analiza preguntas con texto o con una captura automática de la pestaña visible y señala las respuestas con puntos grises.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "scan-question": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Z",
+        "mac": "Command+Shift+Z"
+      },
+      "description": "Analizar la pregunta de la pestaña activa"
+    }
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Asistente de Cuestionarios con Captura"
+  }
+}

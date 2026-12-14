@@ -12,7 +12,7 @@ La extensión analiza preguntas de cuatro opciones mediante Gemini 3.8 Flash. Se
 
 1. Abre `brave://extensions`, `chrome://extensions` o `edge://extensions`, activa el **Modo de desarrollador** y carga esta carpeta como extensión descomprimida.
 2. Abre el popup de la extensión y guarda tu `GEMINI_API_KEY`. **Probar** envía una consulta corta de ejemplo a Gemini para comprobar que la clave permite generar respuestas; no usa el contenido de la pestaña.
-3. Pon el cursor sobre la pregunta y pulsa **Ctrl + Mayús + Y** (en Mac, **⌘ + Mayús + Y**). Si solo hay una pregunta visible reconocida, no hace falta apuntarla.
+3. Pon el cursor sobre la pregunta y pulsa **Ctrl + Mayús + Q** (en Mac, **⌘ + Mayús + Q**). Si solo hay una pregunta visible reconocida, no hace falta apuntarla.
 4. Si el atajo está ocupado, reasígnalo en la página de atajos del navegador, por ejemplo `chrome://extensions/shortcuts` en Chrome.
 
 Después de actualizar los archivos, pulsa **Recargar** en la página de extensiones y recarga también las pestañas donde la utilizabas.

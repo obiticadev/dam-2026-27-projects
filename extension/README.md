@@ -1,6 +1,13 @@
 # Asistente Visual Discreto de Cuestionarios
 
-Este README describe la aplicación de escritorio. La [extensión de navegador](extension/README.md) analiza preguntas bajo demanda con un atajo y muestra las respuestas mediante puntos grises.
+Este README describe la aplicación de escritorio. Hay dos extensiones de navegador que analizan preguntas bajo demanda y muestran las respuestas mediante puntos grises:
+
+| Extensión | Carpeta que se carga en el navegador | Atajo predeterminado |
+|---|---|---|
+| [Original de GitHub](extension/README.md) | `extension/` | **Ctrl + Mayús + Q** |
+| [Con captura automática](extension-captura/README.md) | `extension-captura/` | **Ctrl + Mayús + Z** |
+
+Las rutas de la tabla son relativas a este README. Puedes cargar las dos carpetas por separado como extensiones descomprimidas. Cada extensión guarda su propia configuración y clave de Gemini.
 
 Asistente en segundo plano que muestra un indicador discreto de **6x6 píxeles** en la esquina superior izquierda `(0, 0)` y analiza con **Gemini 2.5 Flash** la opción de un cuestionario señalada por el cursor.
 
@@ -62,4 +69,4 @@ Asistente en segundo plano que muestra un indicador discreto de **6x6 píxeles**
 
 ## Pruebas
 
-Desde esta carpeta, ejecuta `python -m unittest discover -s tests -v` para el escritorio y `node --test tests/test_extension.cjs tests/test_extension_dom.cjs` para el navegador. Las pruebas DOM necesitan un ejecutable Chromium; consulta la [documentación de la extensión](extension/README.md#pruebas).
+Desde esta carpeta, ejecuta `python -m unittest discover -s tests -v` para el escritorio. Para el navegador, consulta las instrucciones de pruebas de la [extensión original](extension/README.md#pruebas) y de la [variante con captura](extension-captura/README.md#pruebas).
